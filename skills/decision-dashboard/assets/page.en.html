@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open decisions</title>
+<meta name="claude:search" content="Dashboard across all projects: open decisions with background, options, a recommendation and a field for a note, plus the running tasks with their state and a link to the chat. Answers are saved on click and handed to Claude with one button.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* One narrow column: count first, then one block per project (its open questions, then its tasks), then answered, then done. */
+:root {
+  --paper: #f4f5f5; --sheet: #ffffff; --ink: #1e2429; --ink-2: #545e66; --line: #d7dcdf;
+  --indigo: #2b4f7e; --indigo-wash: #e6edf5; --good: #2c6a4b;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #15191c; --sheet: #1d2226; --ink: #e3e7e9; --ink-2: #a3adb4; --line: #353d43;
+    --indigo: #9dbde4; --indigo-wash: #25344a; --good: #86c5a3;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #15191c; --sheet: #1d2226; --ink: #e3e7e9; --ink-2: #a3adb4; --line: #353d43;
+  --indigo: #9dbde4; --indigo-wash: #25344a; --good: #86c5a3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--body); }
+main { max-width: 680px; margin: 0 auto; padding: 20px 16px 56px; display: grid; gap: 16px; }
+h1 { font-size: 24px; line-height: 1.25; font-weight: 600; margin: 0; text-wrap: balance; }
+h3 { font-size: 17px; line-height: 1.35; font-weight: 600; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: 20px; line-height: 1.35; font-weight: 600; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+p { margin: 0; }
+.muted { color: var(--ink-2); font-size: 14px; }
+header, .list { display: grid; gap: 8px; }
+.list { gap: 16px; }
+.card { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.card.answered { border-color: var(--good); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--ink-2); }
+.meta .now { color: var(--indigo); font-weight: 600; }
+.ctx { white-space: pre-line; overflow-wrap: anywhere; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.opt { display: grid; grid-template-columns: 20px 1fr; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.opt:hover { border-color: var(--indigo); }
+.opt:has(input:checked) { background: var(--indigo-wash); border-color: var(--indigo); }
+.opt:has(input:focus-visible) { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.opt input { margin: 4px 0 0; width: 16px; height: 16px; accent-color: var(--indigo); }
+.opt b { font-weight: 500; }
+.opt .rec { color: var(--indigo); font-size: 14px; font-weight: 600; margin-left: 8px; }
+.opt .why { grid-column: 2; color: var(--ink-2); font-size: 14px; }
+label.note { display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
+textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-height: 64px; resize: vertical; width: 100%; }
+textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.state { font-size: 14px; color: var(--good); min-height: 21px; }
+.state.bad { color: var(--ink); font-weight: 600; }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; font-weight: 600; }
+details ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.project { display: grid; gap: 14px; min-width: 0; scroll-margin-top: 12px; }
+.project + .project { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 8px; }
+.project .cards, .work { display: grid; gap: 14px; min-width: 0; }
+.work { gap: 8px; }
+.work h3 { font-size: 16px; }
+#jump { display: flex; flex-wrap: wrap; gap: 8px; }
+#jump button { font: inherit; font-size: 14px; color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+#jump button:hover { border-color: var(--indigo); }
+#jump button:focus-visible, a:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wrap: anywhere; }
+.work ul { list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
+.work li { padding: 12px 16px; display: grid; gap: 2px; }
+.work li + li { border-top: 1px solid var(--line); }
+.work .row { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; align-items: baseline; }
+.work b { font-weight: 500; overflow-wrap: anywhere; }
+.work .tag { font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.work .tag::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; border: 2px solid var(--ink-2); }
+.work .running { color: var(--indigo); font-weight: 600; }
+.work .running::before { background: var(--indigo); border-color: var(--indigo); }
+#bar { position: sticky; bottom: 0; margin: 0 -16px; padding: 12px 16px; background: var(--paper); border-top: 1px solid var(--line); display: grid; gap: 6px; }
+#send { font: inherit; font-weight: 600; color: var(--sheet); background: var(--indigo); border: 0; border-radius: 6px; padding: 11px 16px; cursor: pointer; }
+#send:disabled { opacity: .55; cursor: default; }
+#send:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="count">Loading decisions</h1>
+    <p class="muted" id="hint">Answers are saved as you click. When you are done, hand them to Claude below.</p>
+  </header>
+  <nav id="jump" aria-label="Projects" hidden></nav>
+  <section class="list" id="open" aria-label="Projects"></section>
+  <section class="list" id="answered" aria-label="Answered" hidden><h2>Answered, not yet taken over</h2></section>
+  <details id="doneBox" hidden><summary>Done</summary><ul id="done"></ul></details>
+  <div id="bar" hidden><button type="button" id="send">Hand over to Claude</button><p class="muted" id="sendState" role="status"></p></div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  let db = null, comments = null, decisions = null, answers = null, tasks = [], thread = null, sent = '', told = '', busy = false;
+  const cards = new Map(), groups = new Map(), saving = new Map(), timers = new Map();
+
+  const projectOf = (d) => d.project || 'Other';
+
+  // The session's chat in the desktop app; the id comes from the store, so only a real one becomes a link.
+  function chatLink(d) {
+    if (!/^local_[0-9a-f-]{36}$/.test(d.session || '')) return null;
+    const a = el('a', 'chat', 'Open chat: ' + (d.sessionTitle || 'session'));
+    a.href = 'claude://claude.ai/epitaxy/' + d.session;
+    return a;
+  }
+
+  function group(name) {
+    let g = groups.get(name);
+    if (!g) {
+      const root = el('section', 'project'), list = el('div', 'cards'), work = el('div', 'work'), ul = el('ul'), stand = el('p', 'muted');
+      work.append(el('h3', '', 'Running now'), ul, stand); root.append(el('h2', '', name), list, work);
+      g = { name, root, list, work, ul, stand }; groups.set(name, g);
+      const after = [...groups.values()].filter((x) => x.root.parentNode && x.name.localeCompare(name, 'en') > 0).sort((a, b) => a.name.localeCompare(b.name, 'en'))[0];
+      $('open').insertBefore(root, after ? after.root : null);
+    }
+    return g;
+  }
+
+  const hasAnswer = (a) => !!a && (!!a.choice || !!(a.note || '').trim());
+
+  function status(card, text, bad) { card.state.textContent = text; card.state.classList.toggle('bad', !!bad); }
+
+  // One write at a time per question; the newest content wins.
+  function save(id) {
+    const card = cards.get(id);
+    clearTimeout(timers.get(id)); timers.delete(id);
+    const prev = saving.get(id) || Promise.resolve();
+    status(card, 'Saving');
+    const next = prev.then(async () => {
+      const data = { choice: card.choice(), note: card.note.value, at: new Date().toISOString() };
+      try { await db.doc('answers/' + id).set(data); if (answers) answers.set(id, data); card.dirty = timers.has(id); status(card, 'Saved'); }
+      catch (e) { status(card, 'Not saved. Check the connection and click the answer again.', true); }
+    });
+    saving.set(id, next);
+  }
+
+  function build(id, d) {
+    const root = el('article', 'card');
+    const meta = el('div', 'meta');
+    meta.append(el('span', '', projectOf(d)));
+    if (d.urgent) meta.append(el('span', 'now', d.urgent));
+    if (d.ref) meta.append(el('span', '', d.ref));
+    if (d.effort) meta.append(el('span', '', d.effort));
+    root.append(meta, el('h3', '', d.title), el('p', 'ctx', d.context));
+    const fs = el('fieldset'); fs.append(el('legend', '', d.question || 'Your answer'));
+    for (const o of d.options || []) {
+      const l = el('label', 'opt'), i = el('input'); i.type = 'radio'; i.name = 'q-' + id; i.value = o.id; i.id = 'q-' + id + '-' + o.id;
+      const t = el('span'); t.append(el('b', '', o.label)); if (o.id === d.recommend) t.append(el('span', 'rec', 'Recommended'));
+      l.append(i, t); if (o.why) l.append(el('span', 'why', o.why));
+      i.addEventListener('change', () => { card.dirty = true; save(id); });
+      fs.append(l);
+    }
+    const nl = el('label', 'note', 'Note or question back'), note = el('textarea'); note.id = 'n-' + id; nl.append(note);
+    const state = el('div', 'state'); state.setAttribute('role', 'status');
+    const chat = chatLink(d);
+    root.append(fs, nl, state); if (chat) root.append(chat);
+    const card = { root, note, state, dirty: false, sig: JSON.stringify(d),
+      choice: () => { const c = root.querySelector('input:checked'); return c ? c.value : ''; },
+      enable: (on) => { fs.disabled = !on; note.disabled = !on; } };
+    note.addEventListener('input', () => { card.dirty = true; clearTimeout(timers.get(id)); timers.set(id, setTimeout(() => save(id), 900)); });
+    note.addEventListener('blur', () => { if (timers.has(id)) save(id); place(); work(); });
+    return card;
+  }
+
+  function fill(card, a) {
+    if (card.dirty) return;
+    for (const i of card.root.querySelectorAll('input')) i.checked = !!a && a.choice === i.value;
+    const note = (a && a.note) || '';
+    if (card.note.value !== note) card.note.value = note;
+    if (hasAnswer(a) && !card.state.textContent) status(card, 'Saved');
+  }
+
+  // Moves a card only while nothing inside it has the focus, so typing is never interrupted.
+  function place() {
+    if (!decisions) return;
+    for (const { id, d } of decisions) {
+      const card = cards.get(id); if (!card) continue;
+      const a = answers && answers.get(id), target = hasAnswer(a) ? $('answered') : group(projectOf(d)).list;
+      card.root.classList.toggle('answered', hasAnswer(a));
+      if (card.root.contains(document.activeElement) && card.root.parentNode) continue;
+      if (card.root.parentNode !== target || card.order !== d.order) {
+        const after = [...target.querySelectorAll('.card')].find((n) => n !== card.root && Number(n.dataset.order) > d.order);
+        card.root.dataset.order = d.order; card.order = d.order; target.insertBefore(card.root, after || null);
+      }
+    }
+  }
+
+  function render() {
+    if (!decisions) return;
+    const live = new Set();
+    for (const { id, d } of decisions) {
+      if (d.status === 'done') continue;
+      live.add(id);
+      const old = cards.get(id);
+      if (!old || (old.sig !== JSON.stringify(d) && !old.root.contains(document.activeElement) && !old.dirty)) {
+        if (old) old.root.remove();
+        cards.set(id, build(id, d));
+      }
+      const card = cards.get(id); card.enable(!!answers); if (answers) fill(card, answers.get(id));
+    }
+    for (const [id, card] of cards) if (!live.has(id)) { card.root.remove(); cards.delete(id); }
+    place(); work();
+    const open = [...live].filter((id) => !hasAnswer(answers && answers.get(id))).length, ready = live.size - open;
+    $('count').textContent = open === 0 ? 'Nothing open' : open === 1 ? '1 open decision' : open + ' open decisions';
+    $('answered').hidden = ready === 0;
+    const done = decisions.filter(({ d }) => d.status === 'done');
+    $('doneBox').hidden = done.length === 0;
+    bar();
+    $('done').replaceChildren(...done.map(({ d }) => { const li = el('li'); li.append(el('div', '', d.title), el('div', 'muted', projectOf(d) + ': ' + (d.result || 'done'))); return li; }));
+  }
+
+  const answeredRows = () => (decisions || []).filter(({ id, d }) => d.status !== 'done' && hasAnswer(answers && answers.get(id)));
+
+  function handoverText() {
+    const lines = answeredRows().map(({ id, d }) => {
+      const a = answers.get(id), o = (d.options || []).find((x) => x.id === a.choice), note = (a.note || '').trim();
+      return '- [' + projectOf(d) + (d.session ? ', ' + d.session : '') + '] ' + d.title + ' ' + (o ? o.label : 'no choice') + (note ? '. Note: ' + note.slice(0, 300) : '');
+    });
+    return ('Take over my answers:\n' + lines.join('\n')).slice(0, 1800);
+  }
+
+  function bar() {
+    const rows = answeredRows(); $('bar').hidden = rows.length === 0;
+    if (busy || !rows.length) return;
+    const same = sent === handoverText();
+    $('send').disabled = same;
+    $('send').textContent = same ? 'Handed over' : rows.length === 1 ? 'Hand 1 answer to Claude' : 'Hand ' + rows.length + ' answers to Claude';
+    if (!same && sent && told === sent) { told = ''; $('sendState').textContent = 'Changed since the last hand-over.'; }
+  }
+
+  async function handover() {
+    busy = true; told = ''; $('send').disabled = true; $('sendState').textContent = 'Handing over';
+    for (const id of [...timers.keys()]) save(id);
+    await Promise.all([...saving.values()]);
+    const text = handoverText(), byHand = 'Claude cannot be reached directly right now. Your answers are saved: write “Take over my answers” in the chat of each session.';
+    try {
+      if (!comments || (await comments.canSendToClaude()) !== 'available') { $('sendState').textContent = byHand; }
+      else {
+        const fresh = async () => comments.sendToClaude({ anchor: await comments.anchorFor($('count')), text });
+        // The thread of an earlier hand-over may be gone (deleted or resolved): then a new one starts.
+        const res = thread ? await comments.sendToClaude({ threadId: thread, text }).catch((e) => { if (e && e.code === 'consent_required') throw e; thread = null; return fresh(); }) : await fresh();
+        thread = res.threadId; sent = told = text; $('sendState').textContent = 'Handed over. Claude will answer in the chat.';
+      }
+    } catch (e) {
+      $('sendState').textContent = e && e.code === 'consent_required' ? 'Not handed over: allow the page to write to Claude for you, then click again.' : byHand;
+    }
+    busy = false; bar();
+  }
+  $('send').addEventListener('click', handover);
+
+  const TAGS = { running: 'Working', testing: 'Testing', waiting: 'Waiting' };
+  function work() {
+    const shown = tasks.filter((t) => TAGS[t.state]);
+    for (const t of shown) group(projectOf(t));
+    for (const g of groups.values()) {
+      const rows = shown.filter((t) => projectOf(t) === g.name).sort((a, b) => (a.order || 0) - (b.order || 0));
+      g.work.hidden = rows.length === 0;
+      g.ul.replaceChildren(...rows.map((t) => {
+        const li = el('li'), row = el('div', 'row'), chat = chatLink(t);
+        row.append(el('b', '', t.title), el('span', 'tag' + (t.state === 'waiting' ? '' : ' running'), TAGS[t.state]));
+        li.append(row); if (t.note) li.append(el('span', 'muted', t.note)); if (chat) li.append(chat); return li;
+      }));
+      const at = rows.map((t) => Date.parse(t.at)).filter((n) => n > 0), last = at.length ? new Date(Math.max(...at)) : null;
+      g.stand.textContent = last ? 'As of ' + last.toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+      g.root.hidden = rows.length === 0 && !g.list.childElementCount;
+    }
+    const seen = [...groups.values()].filter((g) => !g.root.hidden).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+    $('jump').hidden = seen.length < 2;
+    $('jump').replaceChildren(...seen.map((g) => {
+      const n = g.list.childElementCount, b = el('button', '', g.name + (n ? ' (' + n + ' open)' : '')); b.type = 'button';
+      b.addEventListener('click', () => g.root.scrollIntoView({ block: 'start' })); return b;
+    }));
+  }
+
+  async function start() {
+    if (window.claude && window.claude.use) window.claude.use('comments').then((c) => { comments = c; }, () => {});
+    db = window.claude && window.claude.use ? await window.claude.use('db') : null;
+    if (!db) { $('count').textContent = 'List not available'; $('hint').textContent = 'Open this page signed in on claude.ai or in the Claude app.'; return; }
+    const late = setTimeout(() => { if (!decisions) { $('count').textContent = 'The list is not loading'; $('hint').textContent = 'No answer from the store. Reload the page.'; } }, 10000);
+    const fail = () => { clearTimeout(late); $('hint').textContent = 'The connection to the store was lost. Reload the page.'; };
+    db.collection('decisions').onSnapshot((s) => {
+      clearTimeout(late);
+      decisions = s.docs.map((x) => ({ id: x.id, d: x.data() })).sort((a, b) => (a.d.order || 0) - (b.d.order || 0));
+      render();
+    }, fail);
+    db.collection('tasks').onSnapshot((s) => { tasks = s.docs.map((x) => x.data()); work(); }, fail);
+    db.collection('answers').onSnapshot((s) => {
+      if (s.metadata && s.metadata.fromCache && !answers && s.docs.length === 0) return;
+      answers = new Map(s.docs.map((x) => [x.id, x.data()])); render();
+    }, fail);
+  }
+  start();
+})();
+</script>
+</body>
+</html>
