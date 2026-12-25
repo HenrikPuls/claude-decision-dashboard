@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offene Entscheidungen</title>
-<meta name="claude:search" content="Dashboard über alle Projekte: offene Entscheidungen mit Hintergrund, Antwortmöglichkeiten, Empfehlung und Feld für eine Anmerkung, dazu die laufenden Aufgaben mit Stand und ein Link zum Chat. Antworten werden beim Anklicken gespeichert und mit einem Knopf an Claude übergeben. Schmale, ruhige Liste; auch: Inbox, Fragenliste, Cockpit.">
+<meta name="claude:search" content="Dashboard über alle Projekte: offene Entscheidungen mit Hintergrund, Antwortmöglichkeiten, Empfehlung und Feld für eine Anmerkung, dazu die laufenden Aufgaben mit Stand und eine Ideenliste, die lange nicht angesehene Konzepte wieder vorlegt. Antworten werden beim Anklicken gespeichert und mit einem Knopf an Claude übergeben. Darunter alle offenen Arbeiten der Projekte, durchsuchbar, mit einem Knopf zum Vormerken, was als Nächstes gebaut wird. Schmale, ruhige Liste; auch: Inbox, Fragenliste, Cockpit.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* One narrow column: count first, then one block per project (its open questions, then its tasks), then answered, then done. */
+/* One narrow column: count first, then one block per project (its open questions, then its tasks), then answered, then the ideas, then done. */
 :root {
   --paper: #f4f5f5; --sheet: #ffffff; --ink: #1e2429; --ink-2: #545e66; --line: #d7dcdf;
   --indigo: #2b4f7e; --indigo-wash: #e6edf5; --good: #2c6a4b;
@@ -59,12 +59,13 @@ details { border-top: 1px solid var(--line); padding-top: 12px; }
 summary { cursor: pointer; font-weight: 600; }
 details ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
 .project { display: grid; gap: 14px; min-width: 0; scroll-margin-top: 12px; }
+#ideas { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 8px; }
 .project + .project { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 8px; }
 .project .cards, .work { display: grid; gap: 14px; min-width: 0; }
 .work { gap: 8px; }
 .work h3 { font-size: 16px; }
 #jump { display: flex; flex-wrap: wrap; gap: 8px; }
-#jump button { font: inherit; font-size: 14px; color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+#jump button { font: inherit; font-size: 14px; color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; cursor: pointer; }
 #jump button:hover { border-color: var(--indigo); }
 #jump button:focus-visible, a:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wrap: anywhere; }
@@ -81,6 +82,32 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
 #send { font: inherit; font-weight: 600; color: var(--sheet); background: var(--indigo); border: 0; border-radius: 6px; padding: 11px 16px; cursor: pointer; }
 #send:disabled { opacity: .55; cursor: default; }
 #send:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#ideas .state:empty { display: none; }
+#addIdea { display: grid; gap: 8px; }
+.quiet { font: inherit; font-size: 14px; color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; cursor: pointer; justify-self: start; }
+.quiet:hover { border-color: var(--indigo); }
+.quiet:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ideas { display: grid; gap: 8px; min-width: 0; }
+.ideas h3 { font-size: 16px; }
+.idea { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; min-width: 0; }
+.idea.go { border-color: var(--good); }
+.idea summary { font-weight: 500; overflow-wrap: anywhere; }
+.idea summary > span:not(.crit) { display: block; font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.idea .in { display: grid; gap: 10px; padding-top: 10px; overflow-wrap: anywhere; }
+#backlog { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 8px; }
+#backlog .state:empty { display: none; }
+#backlogFind { font: inherit; font-size: 16px; color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; }
+#backlogFind:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.wk { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; }
+.wk details { border: 0; padding: 0; min-width: 0; }
+.wk .quiet { white-space: nowrap; }
+.wk.go .quiet { background: var(--indigo-wash); border-color: var(--indigo); }
+.sect > summary { font-weight: 600; }
+.sect .ideas { margin-top: 12px; }
+.crit { font-weight: 600; color: var(--ink); white-space: nowrap; }
+#legend { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.del.sure { border-color: var(--ink); font-weight: 600; }
 .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .pics figure { margin: 0; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .pics button { padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); cursor: zoom-in; overflow: hidden; display: block; width: 100%; }
@@ -104,10 +131,24 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
   <header>
     <h1 id="count">Entscheidungen werden geladen</h1>
     <p class="muted" id="hint">Antworten werden beim Anklicken gespeichert. Wenn Du fertig bist, übergib sie unten an Claude.</p>
+    <p class="muted" id="legend"><span>◆ Kritisch</span><span>▲ Wichtig</span><span>● Normal</span><span>○ Kann warten</span></p>
   </header>
   <nav id="jump" aria-label="Projekte" hidden></nav>
   <section class="list" id="open" aria-label="Projekte"></section>
   <section class="list" id="answered" aria-label="Beantwortet" hidden><h2>Beantwortet, noch nicht übernommen</h2></section>
+  <section class="project" id="backlog" aria-label="Offene Arbeiten" hidden>
+    <h2 id="backlogTitle">Offene Arbeiten</h2>
+    <p class="muted">Nach Dringlichkeit sortiert. Markiere, was als Nächstes gebaut werden soll, und übergib es unten an Claude.</p>
+    <label class="note">Suchen<input id="backlogFind" type="search" autocomplete="off"></label>
+    <p class="state" id="backlogState" role="status"></p>
+    <div id="backlogList" class="list"></div>
+  </section>
+  <section class="project" id="ideas" aria-label="Ideen" hidden>
+    <h2>Ideen</h2>
+    <form id="addIdea"><label class="note">Neue Idee<textarea id="ideaText" maxlength="2000"></textarea></label><button type="submit" class="quiet">Idee merken</button></form>
+    <p class="state" id="ideaState" role="status"></p>
+    <div id="ideaList" class="list"></div>
+  </section>
   <details id="doneBox" hidden><summary>Erledigt</summary><ul id="done"></ul></details>
   <dialog id="big" aria-label="Bild">
     <div id="bigTop"><p id="bigText"></p><button type="button" class="quiet" id="bigPrev">Zurück</button><button type="button" class="quiet" id="bigNext">Weiter</button><button type="button" class="quiet" id="bigFull" aria-pressed="false">Originalgröße</button><button type="button" class="quiet" id="bigClose">Schließen</button></div>
@@ -122,7 +163,16 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
   let db = null, comments = null, decisions = null, answers = null, tasks = [], thread = null, sent = '', told = '', busy = false;
   const cards = new Map(), groups = new Map(), saving = new Map(), timers = new Map();
 
+  let ideas = null;
+  const openIdeas = new Set();
+
   const projectOf = (d) => d.project || 'Weitere';
+
+  // Criticality from the triage: a shape with its word, never a colour alone; an entry without one sorts last.
+  const CRIT = { 1: ['◆', 'Kritisch'], 2: ['▲', 'Wichtig'], 3: ['●', 'Normal'], 4: ['○', 'Kann warten'] };
+  const rank = (d) => (CRIT[d.crit] ? d.crit : 5);
+  const critText = (d) => (CRIT[d.crit] ? CRIT[d.crit][0] + ' ' + CRIT[d.crit][1] : '');
+  const critMark = (d) => { const c = CRIT[d.crit]; if (!c) return null; const s = el('span', 'crit', c[0] + ' '); s.title = c[1] + (d.critWhy ? ': ' + d.critWhy : ''); return s; };
 
   // Pictures of an entry: `images` is a list of { id, text }, the id one of this page's own assets. A tap shows one large.
   const picturesOf = (d) => (Array.isArray(d.images) ? d.images : []).filter((p) => p && /^[A-Za-z0-9_-]+(\.[a-z0-9]+)?$/.test(p.id || ''));
@@ -160,12 +210,38 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
     box.style.marginTop = '8px'; f.append(el('summary', '', n === 1 ? '1 Bild' : n + ' Bilder'), box); return f;
   }
 
+  // Delete asks once more on the same button. A note of what went stays in the store, so no session lists it again.
+  function delBtn(col, id, d, said) {
+    const b = el('button', 'quiet del', 'Löschen'); b.type = 'button'; let t = 0;
+    const back = () => { b.disabled = false; b.classList.remove('sure'); b.textContent = 'Löschen'; };
+    b.addEventListener('click', async () => {
+      if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Wirklich löschen?'; t = setTimeout(back, 5000); return; }
+      clearTimeout(t); b.disabled = true; b.textContent = 'Wird gelöscht';
+      try {
+        await db.doc('removed/' + col + '-' + id).set({ col, id, title: String(d.title || '').slice(0, 200), ref: d.ref || '', project: projectOf(d), at: new Date().toISOString() });
+        await db.doc(col + '/' + id).delete();
+        if (col === 'decisions') await db.doc('answers/' + id).delete().catch(() => {});
+        if (said) { said.textContent = 'Gelöscht.'; said.classList.remove('bad'); }
+      } catch (e) { back(); if (said) { said.textContent = 'Nicht gelöscht. Prüfe die Verbindung und versuch es noch einmal.'; said.classList.add('bad'); } }
+    });
+    return b;
+  }
+
   // The session's chat in the desktop app; the id comes from the store, so only a real one becomes a link.
   function chatLink(d) {
     if (!/^local_[0-9a-f-]{36}$/.test(d.session || '')) return null;
-    const a = el('a', 'chat', 'Zum Chat: ' + (d.sessionTitle || 'Session öffnen'));
-    a.href = 'claude://claude.ai/epitaxy/' + d.session;
-    return a;
+    const a = el('span', '', 'Chat: ' + (d.sessionTitle || 'Session'));
+    a.style.fontSize = '14px'; a.style.overflowWrap = 'anywhere';
+    const copy = el('a', 'chat', 'Link kopieren (Win+R)');
+    copy.href = 'claude://claude.ai/epitaxy/' + d.session;
+    copy.addEventListener('click', (e) => {
+      e.preventDefault();
+      const done = () => { copy.textContent = 'Kopiert'; setTimeout(() => { copy.textContent = 'Link kopieren (Win+R)'; }, 1500); };
+      try { navigator.clipboard.writeText(copy.href).then(done, () => { copy.textContent = copy.href; }); } catch { copy.textContent = copy.href; }
+    });
+    const both = document.createDocumentFragment();
+    both.append(a, copy);
+    return both;
   }
 
   function group(name) {
@@ -201,6 +277,7 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
   function build(id, d) {
     const root = el('article', 'card');
     const meta = el('div', 'meta');
+    if (critText(d)) { const c = el('span', 'crit', critText(d)); if (d.critWhy) c.title = d.critWhy; meta.append(c); }
     meta.append(el('span', '', projectOf(d)));
     if (d.urgent) meta.append(el('span', 'now', d.urgent));
     if (d.ref) meta.append(el('span', '', d.ref));
@@ -219,6 +296,7 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
     const state = el('div', 'state'); state.setAttribute('role', 'status');
     const chat = chatLink(d);
     root.append(fs, nl, state); if (chat) root.append(chat);
+    const dels = el('div', 'acts'); dels.append(delBtn('decisions', id, d, state)); root.append(dels);
     const card = { root, note, state, dirty: false, sig: JSON.stringify(d),
       choice: () => { const c = root.querySelector('input:checked'); return c ? c.value : ''; },
       enable: (on) => { fs.disabled = !on; note.disabled = !on; } };
@@ -243,9 +321,10 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
       const a = answers && answers.get(id), target = hasAnswer(a) ? $('answered') : group(projectOf(d)).list;
       card.root.classList.toggle('answered', hasAnswer(a));
       if (card.root.contains(document.activeElement) && card.root.parentNode) continue;
-      if (card.root.parentNode !== target || card.order !== d.order) {
-        const after = [...target.querySelectorAll('.card')].find((n) => n !== card.root && Number(n.dataset.order) > d.order);
-        card.root.dataset.order = d.order; card.order = d.order; target.insertBefore(card.root, after || null);
+      const key = rank(d) * 1e6 + (d.order || 0);
+      if (card.root.parentNode !== target || card.order !== key) {
+        const after = [...target.querySelectorAll('.card')].find((n) => n !== card.root && Number(n.dataset.order) > key);
+        card.root.dataset.order = key; card.order = key; target.insertBefore(card.root, after || null);
       }
     }
   }
@@ -271,7 +350,7 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
     const done = decisions.filter(({ d }) => d.status === 'done');
     $('doneBox').hidden = done.length === 0;
     bar();
-    $('done').replaceChildren(...done.map(({ id, d }) => { const li = el('li'), pics = foldedPictures('d:' + id, d); li.append(el('div', '', d.title), el('div', 'muted', projectOf(d) + ': ' + (d.result || 'erledigt'))); if (pics) li.append(pics); return li; }));
+    $('done').replaceChildren(...done.map(({ id, d }) => { const li = el('li'), dels = el('div', 'acts'), pics = foldedPictures('d:' + id, d); dels.style.marginTop = '6px'; dels.append(delBtn('decisions', id, d, null)); li.append(el('div', '', d.title), el('div', 'muted', projectOf(d) + ': ' + (d.result || 'erledigt'))); if (pics) li.append(pics); li.append(dels); return li; }));
   }
 
   const answeredRows = () => (decisions || []).filter(({ id, d }) => d.status !== 'done' && hasAnswer(answers && answers.get(id)));
@@ -281,15 +360,17 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
       const a = answers.get(id), o = (d.options || []).find((x) => x.id === a.choice), note = (a.note || '').trim();
       return '- [' + projectOf(d) + (d.session ? ', ' + d.session : '') + '] ' + d.title + ' ' + (o ? o.label : 'keine Auswahl') + (note ? '. Anmerkung: ' + note.slice(0, 300) : '');
     });
+    for (const { d } of nextUp()) lines.push('- [Arbeit, ' + projectOf(d) + '] ' + (d.ref ? d.ref + ' ' : '') + String(d.title || '').slice(0, 80) + ': als Nächstes');
+    for (const { d } of wanted()) lines.push('- [Idee, ' + projectOf(d) + '] ' + d.title.slice(0, 200) + ': weitermachen');
     return ('Antworten übernehmen:\n' + lines.join('\n')).slice(0, 1800);
   }
 
   function bar() {
-    const rows = answeredRows(); $('bar').hidden = rows.length === 0;
+    const rows = [...answeredRows(), ...wanted(), ...nextUp()]; $('bar').hidden = rows.length === 0;
     if (busy || !rows.length) return;
     const same = sent === handoverText();
     $('send').disabled = same;
-    $('send').textContent = same ? 'Übergeben' : rows.length === 1 ? '1 Antwort an Claude übergeben' : rows.length + ' Antworten an Claude übergeben';
+    $('send').textContent = same ? 'Übergeben' : rows.length === 1 ? '1 Eintrag an Claude übergeben' : rows.length + ' Einträge an Claude übergeben';
     if (!same && sent && told === sent) { told = ''; $('sendState').textContent = 'Seit der letzten Übergabe geändert.'; }
   }
 
@@ -313,7 +394,117 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
   }
   $('send').addEventListener('click', handover);
 
-  const TAGS = { running: 'In Arbeit', testing: 'Tests laufen', waiting: 'Wartet' };
+  // Ideas: nothing is lost, and the longest unseen ones come back, three at a time.
+  const IDEA = { new: 'Neu', open: 'Offen', decided: 'Beschlossen, noch nicht gebaut', started: 'Teilweise gebaut', parked: 'Zurückgestellt' };
+  const FORTNIGHT = 14 * 24 * 3600 * 1000;
+  const wanted = () => (ideas || []).filter(({ d }) => d.wish === 'go' && d.state !== 'dropped');
+  const day = (at) => { const t = Date.parse(at); return t > 0 ? new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
+
+  async function change(id, d, patch, said) {
+    $('ideaState').textContent = 'Wird gespeichert';
+    try { await db.doc('ideas/' + id).set({ ...d, ...patch }); $('ideaState').textContent = said; $('ideaState').classList.remove('bad'); return true; }
+    catch (e) { $('ideaState').textContent = 'Nicht gespeichert. Prüfe die Verbindung und versuch es noch einmal.'; $('ideaState').classList.add('bad'); return false; }
+  }
+
+  function ideaRow({ id, d }) {
+    const root = el('details', 'idea' + (d.wish === 'go' ? ' go' : '')), head = el('summary'), box = el('div', 'in'), acts = el('div', 'acts'), cm = critMark(d);
+    if (cm) head.append(cm); head.append(d.title);
+    root.open = openIdeas.has(id);
+    root.addEventListener('toggle', () => { if (root.open) openIdeas.add(id); else openIdeas.delete(id); });
+    const since = day(d.since);
+    head.append(el('span', '', (d.state === 'dropped' ? 'Verworfen' : d.wish === 'go' ? 'Weitermachen, noch nicht übergeben' : IDEA[d.state] || 'Offen') + (since ? ', vom ' + since : '')));
+    if (d.what) box.append(el('p', 'ctx', d.what));
+    const pics = pictures(d); if (pics) box.append(pics);
+    if (d.next) box.append(el('p', '', 'Nächster Schritt: ' + d.next));
+    if (d.source) box.append(el('p', 'muted', 'Liegt in: ' + d.source));
+    if (/^https:\/\/claude\.ai\//.test(d.link || '')) { const a = el('a', 'chat', 'Entwurf öffnen'); a.href = d.link; a.target = '_blank'; a.rel = 'noopener'; box.append(a); }
+    const act = (text, patch, said) => { const b = el('button', 'quiet', text); b.type = 'button'; b.addEventListener('click', () => change(id, d, patch(), said)); acts.append(b); };
+    const now = () => new Date().toISOString();
+    if (d.state === 'dropped') act('Zurückholen', () => ({ state: d.was || 'open', seenAt: now() }), 'Wieder in der Liste.');
+    else {
+      if (d.wish === 'go') act('Doch nicht jetzt', () => ({ wish: '', seenAt: now() }), 'Zurück in die Liste.');
+      else act('Weitermachen', () => ({ wish: 'go', seenAt: now() }), 'Vorgemerkt. Übergib es unten an Claude.');
+      act('In zwei Wochen wieder zeigen', () => ({ wish: '', seenAt: now() }), 'Kommt in zwei Wochen wieder.');
+      act('Verwerfen', () => ({ wish: '', was: d.state, state: 'dropped', seenAt: now() }), 'Verworfen. Unten kannst Du sie zurückholen.');
+    }
+    acts.append(delBtn('ideas', id, d, $('ideaState')));
+    if (critText(d)) box.append(el('p', 'muted', critText(d) + (d.critWhy ? ': ' + d.critWhy : '')));
+    box.append(acts); root.append(head, box); return root;
+  }
+
+  function drawIdeas() {
+    if (!ideas) return;
+    $('ideas').hidden = false;
+    const live = ideas.filter(({ d }) => d.state !== 'dropped'), seen = (x) => Date.parse(x.d.seenAt) || 0;
+    const back = live.filter((x) => x.d.wish !== 'go' && Date.now() - seen(x) > FORTNIGHT).sort((a, b) => seen(a) - seen(b)).slice(0, 3);
+    const blocks = [], block = (name, rows) => { if (!rows.length) return; const b = el('div', 'ideas'); b.append(el('h3', '', name), ...rows.map(ideaRow)); blocks.push(b); };
+    block('Lange nicht angesehen', back);
+    const rest = live.filter((x) => !back.includes(x));
+    for (const name of [...new Set(rest.map((x) => projectOf(x.d)))].sort((a, b) => a.localeCompare(b, 'de'))) block(name, rest.filter((x) => projectOf(x.d) === name).sort((a, b) => rank(a.d) - rank(b.d)));
+    const gone = ideas.filter(({ d }) => d.state === 'dropped');
+    if (gone.length) { const b = el('details'); b.open = openIdeas.has('gone'); b.addEventListener('toggle', (e) => { if (e.target !== b) return; if (b.open) openIdeas.add('gone'); else openIdeas.delete('gone'); }); const l = el('div', 'ideas'); l.style.marginTop = '12px'; l.append(...gone.map(ideaRow)); b.append(el('summary', '', 'Verworfen (' + gone.length + ')'), l); blocks.push(b); }
+    $('ideaList').replaceChildren(...blocks);
+    bar(); work();
+  }
+
+  $('addIdea').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('ideaText').value.trim(); if (!text || !db) return;
+    const at = new Date().toISOString(), first = text.split('\n')[0], title = first.length > 90 ? first.slice(0, 87) + '…' : first;
+    if (await change('i-' + Date.now().toString(36), {}, { title, what: text === title ? '' : text, project: 'Neu notiert', state: 'new', since: at, seenAt: at }, 'Gemerkt.')) $('ideaText').value = '';
+  });
+
+  // Open work of the projects' own lists: he marks what is built next, in the order he marked it.
+  let backlog = null;
+  const openWork = new Set(['s:◆ Kritisch']);
+  const nextUp = () => (backlog || []).filter(({ d }) => d.wish === 'next').sort((a, b) => String(a.d.markedAt || '').localeCompare(String(b.d.markedAt || '')));
+
+  async function mark(id, d, patch, said) {
+    $('backlogState').textContent = 'Wird gespeichert';
+    try { await db.doc('backlog/' + id).set({ ...d, ...patch }); $('backlogState').textContent = said; $('backlogState').classList.remove('bad'); }
+    catch (e) { $('backlogState').textContent = 'Nicht gespeichert. Prüfe die Verbindung und versuch es noch einmal.'; $('backlogState').classList.add('bad'); }
+  }
+
+  function workRow({ id, d }) {
+    const on = d.wish === 'next', root = el('div', 'idea wk' + (on ? ' go' : '')), more = el('details'), head = el('summary'), box = el('div', 'in'), cm = critMark(d);
+    if (cm) head.append(cm); head.append((d.ref ? d.ref + ' · ' : '') + d.title);
+    more.open = openWork.has(id);
+    more.addEventListener('toggle', () => { if (more.open) openWork.add(id); else openWork.delete(id); });
+    head.append(el('span', '', [on ? 'Als Nächstes vorgemerkt' : d.state === 'queued' ? 'Eingeplant' : '', d.kind, d.size, d.note].filter(Boolean).join(', ')));
+    if (d.what) box.append(el('p', 'ctx', d.what));
+    if (critText(d)) box.append(el('p', '', critText(d) + (d.critWhy ? ': ' + d.critWhy : '')));
+    if (d.section) box.append(el('p', 'muted', projectOf(d) + ', ' + d.section));
+    const dels = el('div', 'acts'); dels.append(delBtn('backlog', id, d, $('backlogState'))); box.append(dels);
+    more.append(head, box);
+    const b = el('button', 'quiet', on ? 'Vorgemerkt' : d.state === 'queued' ? 'Eingeplant' : 'Als Nächstes'); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.addEventListener('click', () => on || d.state === 'queued' ? mark(id, d, { wish: '', state: 'open' }, 'Zurück in die Liste.') : mark(id, d, { wish: 'next', markedAt: new Date().toISOString() }, 'Vorgemerkt. Übergib es unten an Claude.'));
+    root.append(more, b); return root;
+  }
+
+  function drawBacklog() {
+    if (!backlog) return;
+    $('backlog').hidden = backlog.length === 0;
+    $('backlogTitle').textContent = 'Offene Arbeiten (' + backlog.length + ')';
+    const q = $('backlogFind').value.trim().toLowerCase();
+    const rows = backlog.filter(({ d }) => !q || [d.ref, d.title, d.what, d.section, d.kind].join(' ').toLowerCase().includes(q));
+    const blocks = [], many = new Set(backlog.map((x) => projectOf(x.d))).size > 1;
+    const picked = rows.filter(({ d }) => d.wish === 'next' || d.state === 'queued').sort((a, b) => String(a.d.markedAt || '').localeCompare(String(b.d.markedAt || '')));
+    if (picked.length) { const b = el('div', 'ideas'); b.append(el('h3', '', 'Als Nächstes (' + picked.length + ')'), ...picked.map(workRow)); blocks.push(b); }
+    const rest = rows.filter((x) => !picked.includes(x)), name = (d) => (many ? projectOf(d) + ': ' : '') + (critText(d) || 'Noch nicht bewertet');
+    rest.sort((a, b) => rank(a.d) - rank(b.d) || (many ? projectOf(a.d).localeCompare(projectOf(b.d), 'de') : 0) || (a.d.order || 0) - (b.d.order || 0));
+    for (const s of [...new Set(rest.map((x) => name(x.d)))]) {
+      const mine = rest.filter((x) => name(x.d) === s), box = el('details', 'sect'), l = el('div', 'ideas');
+      box.open = !!q || openWork.has('s:' + s);
+      box.addEventListener('toggle', (e) => { if (e.target !== box || q) return; if (box.open) openWork.add('s:' + s); else openWork.delete('s:' + s); });
+      l.append(...mine.map(workRow)); box.append(el('summary', '', s + ' (' + mine.length + ')'), l); blocks.push(box);
+    }
+    if (!rows.length) blocks.push(el('p', 'muted', 'Nichts gefunden.'));
+    $('backlogList').replaceChildren(...blocks);
+    bar(); work();
+  }
+  $('backlogFind').addEventListener('input', drawBacklog);
+
+  const TAGS = { running: 'In Arbeit', testing: 'Tests laufen', waiting: 'Wartet', failed: 'Fehlgeschlagen' };
   function work() {
     const shown = tasks.filter((t) => TAGS[t.state]);
     for (const t of shown) group(projectOf(t));
@@ -322,7 +513,7 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
       g.work.hidden = rows.length === 0;
       g.ul.replaceChildren(...rows.map((t) => {
         const li = el('li'), row = el('div', 'row'), chat = chatLink(t);
-        row.append(el('b', '', t.title), el('span', 'tag' + (t.state === 'waiting' ? '' : ' running'), TAGS[t.state]));
+        row.append(el('b', '', t.title), el('span', 'tag' + (t.state === 'waiting' || t.state === 'failed' ? '' : ' running'), TAGS[t.state]));
         li.append(row); if (t.note) li.append(el('span', 'muted', t.note)); const pics = foldedPictures('t:' + t.id, t); if (pics) li.append(pics); if (chat) li.append(chat); return li;
       }));
       const at = rows.map((t) => Date.parse(t.at)).filter((n) => n > 0), last = at.length ? new Date(Math.max(...at)) : null;
@@ -330,11 +521,15 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
       g.root.hidden = rows.length === 0 && !g.list.childElementCount;
     }
     const seen = [...groups.values()].filter((g) => !g.root.hidden).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-    $('jump').hidden = seen.length < 2;
+    const count = (ideas || []).filter(({ d }) => d.state !== 'dropped').length;
+    const todo = (backlog || []).length;
+    $('jump').hidden = seen.length + (count ? 1 : 0) + (todo ? 1 : 0) < 2;
     $('jump').replaceChildren(...seen.map((g) => {
       const n = g.list.childElementCount, b = el('button', '', g.name + (n ? ' (' + n + ' offen)' : '')); b.type = 'button';
       b.addEventListener('click', () => g.root.scrollIntoView({ block: 'start' })); return b;
     }));
+    if (todo) { const b = el('button', '', 'Offene Arbeiten (' + todo + ')'); b.type = 'button'; b.addEventListener('click', () => $('backlog').scrollIntoView({ block: 'start' })); $('jump').append(b); }
+    if (count) { const b = el('button', '', 'Ideen (' + count + ')'); b.type = 'button'; b.addEventListener('click', () => $('ideas').scrollIntoView({ block: 'start' })); $('jump').append(b); }
   }
 
   async function start() {
@@ -345,10 +540,18 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
     const fail = () => { clearTimeout(late); $('hint').textContent = 'Die Verbindung zum Speicher ist abgebrochen. Lade die Seite neu.'; };
     db.collection('decisions').onSnapshot((s) => {
       clearTimeout(late);
-      decisions = s.docs.map((x) => ({ id: x.id, d: x.data() })).sort((a, b) => (a.d.order || 0) - (b.d.order || 0));
+      decisions = s.docs.map((x) => ({ id: x.id, d: x.data() })).sort((a, b) => rank(a.d) - rank(b.d) || (a.d.order || 0) - (b.d.order || 0));
       render();
     }, fail);
     db.collection('tasks').onSnapshot((s) => { tasks = s.docs.map((x) => ({ ...x.data(), id: x.id })); work(); }, fail);
+    db.collection('ideas').onSnapshot((s) => {
+      if (s.metadata && s.metadata.fromCache && !ideas && s.docs.length === 0) return;
+      ideas = s.docs.map((x) => ({ id: x.id, d: x.data() })).sort((a, b) => String(b.d.since || '').localeCompare(String(a.d.since || ''))); drawIdeas();
+    }, fail);
+    db.collection('backlog').onSnapshot((s) => {
+      if (s.metadata && s.metadata.fromCache && !backlog && s.docs.length === 0) return;
+      backlog = s.docs.map((x) => ({ id: x.id, d: x.data() })).sort((a, b) => (a.d.order || 0) - (b.d.order || 0)); drawBacklog();
+    }, fail);
     db.collection('answers').onSnapshot((s) => {
       if (s.metadata && s.metadata.fromCache && !answers && s.docs.length === 0) return;
       answers = new Map(s.docs.map((x) => [x.id, x.data()])); render();

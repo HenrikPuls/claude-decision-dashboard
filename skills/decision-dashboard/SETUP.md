@@ -13,7 +13,7 @@ Needs the `claude-artifacts` tools. If they are missing, say so and stop.
    ```markdown
    ## Decision dashboard
 
-   The user keeps one private page with the decisions you wait for and the tasks that run, across all projects. If you are a **main session** (the user started and talks to this session directly) and you have a question that blocks or steers work, or work that runs longer than a few minutes, keep your rows there: use the `decision-dashboard` skill.
+   The user keeps one private page with the decisions you wait for, the tasks that run and unfinished ideas, across all projects. If you are a **main session** (the user started and talks to this session directly) and you have a question that blocks or steers work, or work that runs longer than a few minutes, keep your rows there: use the `decision-dashboard` skill.
 
    Not for you if you are a subagent, a session another session started (report to that session instead), a headless or scheduled run, or if the `claude-artifacts` tools are missing: then just carry on as usual.
    ```
