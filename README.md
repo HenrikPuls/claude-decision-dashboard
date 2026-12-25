@@ -28,7 +28,7 @@ A page alone does not solve this. Most of the work is in the agreement between t
 3. You press the hand-over button. The page sends your answers to Claude as a comment, each with its project and session. You can also write "Take over my answers" in a session's chat.
 4. The session checks that the answer fits the question, acts on it and moves the row to "Done" with one sentence about the result.
 
-The page is a [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them) with a small database: `decisions`, `answers` and `tasks`. Sessions read and write its rows; your browser shows them live.
+The page is a [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them) with a small database: `decisions`, `answers` and `tasks`. Sessions read and write its rows; your browser shows them live. A row can carry pictures, such as drafts to choose from: the card shows previews, and a tap opens one large.
 
 ## What you need
 
@@ -52,7 +52,7 @@ The page comes in English and German. Claude can translate it into other languag
 ## Privacy
 
 - The page starts private to your account, and its database rule keeps the rows closed to anyone who cannot edit it.
-- The rows are stored with the artifact on claude.ai, not on your computer. The skill tells Claude never to write passwords, keys or other people's private data there. That is an instruction, not a technical barrier.
+- The rows and pictures are stored with the artifact on claude.ai, not on your computer. The skill tells Claude never to write passwords, keys or other people's private data there. That is an instruction, not a technical barrier.
 - The page loads the typeface IBM Plex Sans from Google Fonts. Remove the `<link rel="stylesheet">` line from the template to avoid that; it then uses a font on your device.
 
 ## Limits

@@ -24,11 +24,22 @@ Row ids: `<project>-<topic>` in lower-case letters, digits and hyphens.
 
 ## `decisions/<id>`: a question for the user
 
-`status` `open`, `order` (number, small = urgent), `title` (the question in one line), `context` (2 to 5 short sentences: what it is about, what happens if the user does nothing; a blank line between paragraphs), `question`, `options` (2 to 4 of `{id, label, why}`), `recommend` (an option's id); optional `ref`, `effort`, `urgent` (a short flag such as "Next up").
+`status` `open`, `order` (number, small = urgent), `title` (the question in one line), `context` (2 to 5 short sentences: what it is about, what happens if the user does nothing; a blank line between paragraphs), `question`, `options` (2 to 4 of `{id, label, why}`), `recommend` (an option's id); optional `ref`, `effort`, `urgent` (a short flag such as "Next up"), `images` (see Pictures).
 
 - In the user's language, plain words, readable without the chat: no file paths, no internal ids without an explanation.
 - Only decisions that are really the user's. Still ask in the chat too, in short.
 - Never a password, key, token or other secret, and no private data of other people.
+
+## Pictures
+
+A decision or task row can carry pictures. `images` is a list of `{id, text}`: `id` is the `opaque_id` that `upload_asset` returns for the file, `text` a short caption in the user's language. The page shows them as small previews; a tap opens one large.
+
+- **A picture that belongs to a question goes on its card, in the same step as the question**, even if you also show it in the chat: the user decides from the card, often on the phone, and does not find it again in the chat. Never write "the pictures are in the chat".
+- Give them in the order they are to be read, and only those the decision needs. When the row is `done`, they stay with it.
+- `upload_asset` takes files from the session's own folders only. If it refuses one, use the original in your scratch folder or ask the user for access to the folder; do not copy it around the refusal.
+- Look at each picture first: no secrets and no private data of other people.
+
+If the page does not show them, it is from before this feature: see "Update an older page" in [SETUP.md](SETUP.md), and run it only when the user asks.
 
 ## `answers/<id>`: what the user answered
 

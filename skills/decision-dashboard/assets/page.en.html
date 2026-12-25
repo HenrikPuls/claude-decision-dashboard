@@ -81,6 +81,21 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
 #send { font: inherit; font-weight: 600; color: var(--sheet); background: var(--indigo); border: 0; border-radius: 6px; padding: 11px 16px; cursor: pointer; }
 #send:disabled { opacity: .55; cursor: default; }
 #send:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.pics figure { margin: 0; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.pics button { padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); cursor: zoom-in; overflow: hidden; display: block; width: 100%; }
+.pics button:hover { border-color: var(--indigo); }
+.pics button:focus-visible, #big button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.pics img { display: block; width: 100%; height: 180px; object-fit: contain; }
+.pics figcaption { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+#big { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); }
+#big[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#bigTop { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+#bigTop p { flex: 1 1 200px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+#bigTop .quiet:disabled { opacity: .5; cursor: default; }
+#bigBox { overflow: auto; min-width: 0; }
+#bigBox img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+#bigBox.full img { width: auto; max-width: none; height: auto; cursor: zoom-out; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -94,6 +109,10 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
   <section class="list" id="open" aria-label="Projects"></section>
   <section class="list" id="answered" aria-label="Answered" hidden><h2>Answered, not yet taken over</h2></section>
   <details id="doneBox" hidden><summary>Done</summary><ul id="done"></ul></details>
+  <dialog id="big" aria-label="Picture">
+    <div id="bigTop"><p id="bigText"></p><button type="button" class="quiet" id="bigPrev">Back</button><button type="button" class="quiet" id="bigNext">Next</button><button type="button" class="quiet" id="bigFull" aria-pressed="false">Full size</button><button type="button" class="quiet" id="bigClose">Close</button></div>
+    <div id="bigBox"><img id="bigImg" alt=""></div>
+  </dialog>
   <div id="bar" hidden><button type="button" id="send">Hand over to Claude</button><p class="muted" id="sendState" role="status"></p></div>
 </main>
 <script>
@@ -104,6 +123,42 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
   const cards = new Map(), groups = new Map(), saving = new Map(), timers = new Map();
 
   const projectOf = (d) => d.project || 'Other';
+
+  // Pictures of an entry: `images` is a list of { id, text }, the id one of this page's own assets. A tap shows one large.
+  const picturesOf = (d) => (Array.isArray(d.images) ? d.images : []).filter((p) => p && /^[A-Za-z0-9_-]+(\.[a-z0-9]+)?$/.test(p.id || ''));
+  let shown = [], at = 0;
+  function full(on) { $('bigBox').classList.toggle('full', on); $('bigFull').setAttribute('aria-pressed', on ? 'true' : 'false'); $('bigFull').textContent = on ? 'Fit' : 'Full size'; }
+  function show(i) {
+    at = i; const p = shown[i]; full(false);
+    $('bigImg').src = '/_blob/' + p.id; $('bigImg').alt = p.text || 'Picture';
+    $('bigText').textContent = (shown.length > 1 ? (i + 1) + ' of ' + shown.length + (p.text ? ': ' : '') : '') + (p.text || '');
+    $('bigPrev').hidden = $('bigNext').hidden = shown.length < 2; $('bigPrev').disabled = i === 0; $('bigNext').disabled = i === shown.length - 1;
+  }
+  function pictures(d) {
+    const list = picturesOf(d); if (!list.length) return null;
+    const box = el('div', 'pics');
+    list.forEach((p, i) => {
+      const f = el('figure'), b = el('button'), img = el('img'); b.type = 'button'; b.title = 'View large';
+      img.loading = 'lazy'; img.alt = p.text || 'Picture ' + (i + 1); img.src = '/_blob/' + p.id;
+      b.append(img); b.addEventListener('click', () => { shown = list; show(i); $('big').showModal(); });
+      f.append(b); if (p.text) f.append(el('figcaption', '', p.text)); box.append(f);
+    });
+    return box;
+  }
+  $('bigClose').addEventListener('click', () => $('big').close());
+  $('bigPrev').addEventListener('click', () => show(at - 1));
+  $('bigNext').addEventListener('click', () => show(at + 1));
+  $('bigFull').addEventListener('click', () => full(!$('bigBox').classList.contains('full')));
+  $('bigImg').addEventListener('click', () => full(!$('bigBox').classList.contains('full')));
+  $('big').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' && at > 0) show(at - 1); if (e.key === 'ArrowRight' && at < shown.length - 1) show(at + 1); });
+  // Folded, for the lists: which one is open outlives a redraw.
+  const openPics = new Set();
+  function foldedPictures(key, d) {
+    const box = pictures(d); if (!box) return null;
+    const n = picturesOf(d).length, f = el('details'); f.style.border = '0'; f.style.paddingTop = '4px'; f.open = openPics.has(key);
+    f.addEventListener('toggle', () => { if (f.open) openPics.add(key); else openPics.delete(key); });
+    box.style.marginTop = '8px'; f.append(el('summary', '', n === 1 ? '1 picture' : n + ' pictures'), box); return f;
+  }
 
   // The session's chat in the desktop app; the id comes from the store, so only a real one becomes a link.
   function chatLink(d) {
@@ -151,6 +206,7 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
     if (d.ref) meta.append(el('span', '', d.ref));
     if (d.effort) meta.append(el('span', '', d.effort));
     root.append(meta, el('h3', '', d.title), el('p', 'ctx', d.context));
+    const pics = pictures(d); if (pics) root.append(pics);
     const fs = el('fieldset'); fs.append(el('legend', '', d.question || 'Your answer'));
     for (const o of d.options || []) {
       const l = el('label', 'opt'), i = el('input'); i.type = 'radio'; i.name = 'q-' + id; i.value = o.id; i.id = 'q-' + id + '-' + o.id;
@@ -215,7 +271,7 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
     const done = decisions.filter(({ d }) => d.status === 'done');
     $('doneBox').hidden = done.length === 0;
     bar();
-    $('done').replaceChildren(...done.map(({ d }) => { const li = el('li'); li.append(el('div', '', d.title), el('div', 'muted', projectOf(d) + ': ' + (d.result || 'done'))); return li; }));
+    $('done').replaceChildren(...done.map(({ id, d }) => { const li = el('li'), pics = foldedPictures('d:' + id, d); li.append(el('div', '', d.title), el('div', 'muted', projectOf(d) + ': ' + (d.result || 'done'))); if (pics) li.append(pics); return li; }));
   }
 
   const answeredRows = () => (decisions || []).filter(({ id, d }) => d.status !== 'done' && hasAnswer(answers && answers.get(id)));
@@ -267,7 +323,7 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
       g.ul.replaceChildren(...rows.map((t) => {
         const li = el('li'), row = el('div', 'row'), chat = chatLink(t);
         row.append(el('b', '', t.title), el('span', 'tag' + (t.state === 'waiting' ? '' : ' running'), TAGS[t.state]));
-        li.append(row); if (t.note) li.append(el('span', 'muted', t.note)); if (chat) li.append(chat); return li;
+        li.append(row); if (t.note) li.append(el('span', 'muted', t.note)); const pics = foldedPictures('t:' + t.id, t); if (pics) li.append(pics); if (chat) li.append(chat); return li;
       }));
       const at = rows.map((t) => Date.parse(t.at)).filter((n) => n > 0), last = at.length ? new Date(Math.max(...at)) : null;
       g.stand.textContent = last ? 'As of ' + last.toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
@@ -292,7 +348,7 @@ a.chat { color: var(--indigo); font-size: 14px; justify-self: start; overflow-wr
       decisions = s.docs.map((x) => ({ id: x.id, d: x.data() })).sort((a, b) => (a.d.order || 0) - (b.d.order || 0));
       render();
     }, fail);
-    db.collection('tasks').onSnapshot((s) => { tasks = s.docs.map((x) => x.data()); work(); }, fail);
+    db.collection('tasks').onSnapshot((s) => { tasks = s.docs.map((x) => ({ ...x.data(), id: x.id })); work(); }, fail);
     db.collection('answers').onSnapshot((s) => {
       if (s.metadata && s.metadata.fromCache && !answers && s.docs.length === 0) return;
       answers = new Map(s.docs.map((x) => [x.id, x.data()])); render();
